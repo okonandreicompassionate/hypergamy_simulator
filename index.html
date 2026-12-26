@@ -112,7 +112,7 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
     </div>
   </header>
 
-  <main id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="chart"></g><g id="girl"></g><g id="guy"></g><g id="beast" style="display:none"></g><g id="marks"></g><g id="zoom" style="display:none"></g></svg><canvas id="fx"></canvas><div id="visits" hidden><i></i><span></span></div></main>
+  <main id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="chart"></g><g id="girl"></g><g id="guy"></g><g id="beast" style="display:none"></g><g id="marks"></g><g id="zoom" style="display:none"></g></svg><canvas id="fx"></canvas><div id="visits"><i></i><span>20,000 visits</span></div></main>
 
   <section class="dock glass">
     <div id="big"><span id="ft"></span><span id="cm"></span></div>
@@ -764,6 +764,7 @@ renderDaily();
 /* ---------- VISIT COUNTER (every page load = 1) ---------- */
 const COUNTER="https://abacus.jasoncameron.dev", SLOT="/hypergamy-sim-ddffb715/visits";
 const isLive=location.protocol.startsWith("http")&&!["localhost","127.0.0.1"].includes(location.hostname);
+const EARLIER=20000; // visits from before the counter was added
 let visitTotal=0;
 async function visitCount(mode){
   if(!isLive)return; // opening the file yourself doesn't count
@@ -771,7 +772,7 @@ async function visitCount(mode){
     const res=await fetch(`${COUNTER}/${mode}${SLOT}`,{cache:"no-store"});
     if(!res.ok)return;
     visitTotal=Math.max(visitTotal,(await res.json()).value);
-    $("visits").lastChild.textContent=`${visitTotal.toLocaleString("en-US")} ${visitTotal===1?"visit":"visits"}`;
+    $("visits").lastChild.textContent=`${(visitTotal+EARLIER).toLocaleString("en-US")} visits`;
     $("visits").hidden=false;
   }catch(e){} // counter unreachable: the game carries on
 }
