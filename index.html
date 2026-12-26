@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Hypergamy Simulator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;
+ background:#1b1145;user-select:none;-webkit-user-select:none}
+#app{height:100vh;height:100dvh;max-width:620px;margin:0 auto;display:flex;flex-direction:column;position:relative;overflow:hidden;
+ padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));
+ background:radial-gradient(120% 60% at 0 0,#7b3ff2 0,transparent 60%),radial-gradient(100% 60% at 100% 30%,#ff4d9d 0,transparent 60%),linear-gradient(#2a1a6e,#1b1145)}
+.glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:22px}
+header{padding:10px 14px;flex:none}
+.row{display:flex;align-items:center;gap:8px}
+.brand{font-size:11px;font-weight:900;letter-spacing:3px;opacity:.75;flex:1}
+#dot{width:10px;height:10px;border-radius:50%;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.6);opacity:.5}}
+#mute{width:34px;height:30px;font-size:16px}
+#status{font-size:clamp(18px,5.4vw,25px);font-weight:900;height:2.3em;line-height:1.15;display:flex;align-items:center}
+.pop{animation:pop .4s cubic-bezier(.2,2,.4,1)}
+@keyframes pop{from{transform:scale(.88)}}
+#meter{flex:1;height:14px;border-radius:9px;background:rgba(0,0,0,.35);overflow:hidden}
+#fill{height:100%;width:100%;transform-origin:left;background:linear-gradient(90deg,#4de1ff,#b06bff,#ff4d9d,#ffd23f)}
+#pct{font-weight:900;font-size:18px;width:52px;text-align:right;font-variant-numeric:tabular-nums}
+#msg{font-size:12.5px;opacity:.85;height:2.6em;line-height:1.3;margin-top:4px;overflow:hidden}
+#stage{flex:1;min-height:0;position:relative;margin:8px 0;border-radius:22px;overflow:hidden;
+ background:linear-gradient(#fff7fb,#e9e4ff 70%,#d9d0ff)}
+#stage svg,#fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fx{pointer-events:none}
+.dock{flex:none;padding:8px 14px 12px}
+#big{display:flex;justify-content:center;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums}
+#ft{font-size:46px;font-weight:900;letter-spacing:-2px;line-height:1.05}
+#cm{font-size:19px;font-weight:800;color:#ffd23f;min-width:74px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:48px;background:none;touch-action:none;cursor:grab}
+input[type=range]::-webkit-slider-runnable-track{height:16px;border-radius:10px;background:linear-gradient(90deg,#4de1ff,#b06bff,#ff4d9d,#ffd23f)}
+input[type=range]::-moz-range-track{height:16px;border-radius:10px;background:linear-gradient(90deg,#4de1ff,#b06bff,#ff4d9d,#ffd23f)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;margin-top:-14px;border-radius:50%;border:6px solid #fff;background:#ff4d9d;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;border:6px solid #fff;background:#ff4d9d}
+.ends{display:flex;justify-content:space-between;font-size:11px;opacity:.6;font-weight:800;margin:-5px 2px 7px}
+.btns{display:grid;grid-template-columns:1.35fr 40px 40px 1.45fr;gap:6px}
+#share{gap:5px;padding:0 6px;white-space:nowrap;line-height:1}
+@media(max-width:380px){.btns{grid-template-columns:1.45fr 36px 36px 1.3fr}#share{font-size:11.5px}#share .ic{display:none}.btns select{font-size:13px}}
+.field{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:3px 10px;border-radius:14px;background:rgba(0,0,0,.28);font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#d9ccff;position:relative}
+.field::after{content:"▾";position:absolute;right:10px;bottom:6px;font-size:13px;pointer-events:none}
+select{-webkit-appearance:none;appearance:none;width:100%;background:none;border:0;color:#fff;font:inherit;font-size:16px;font-weight:900;letter-spacing:0;text-transform:none;cursor:pointer;padding-right:12px}
+option{color:#2b1d42;background:#fff}
+button.icon{font-size:20px}
+button{font:inherit;font-weight:800;font-size:12.5px;color:#fff;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.14);border-radius:14px;min-height:42px;cursor:pointer}
+button:active{transform:scale(.93)}
+button.hot{background:linear-gradient(120deg,#ff4d9d,#ff8a3d);border:0}
+.modal{position:absolute;inset:0;background:rgba(12,6,35,.75);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.modal.open{display:flex}
+.sheet{width:100%;max-width:400px;max-height:100%;overflow:auto;padding:16px;text-align:center;background:#2d1d70;border-radius:24px;display:flex;flex-direction:column;gap:10px}
+#card{width:100%;max-height:62vh;object-fit:contain;border-radius:14px;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
+#gval{font-size:40px;font-weight:900}
+.step{display:flex;gap:10px}.step button{flex:1;font-size:24px}
+@media(max-height:700px){#msg{height:1.3em;white-space:nowrap;text-overflow:ellipsis}#status{height:1.4em;font-size:17px}#ft{font-size:34px}input[type=range]{height:44px}button{min-height:36px}.field{padding:1px 8px}select{font-size:13.5px}.field::after{right:7px}header{padding:6px 12px}}
+#app{transition:filter .4s}
+#app.dread{background:radial-gradient(90% 60% at 50% 40%,#3b0a14,#07050a 80%)}
+#app.dread #stage{background:linear-gradient(#8f9a93,#56635c 60%,#2c3430)}
+#app.dread #status{color:#ff5a4f}
+#app.dread #fill{background:#e11d2e}
+.quake{animation:quake .6s}
+@keyframes quake{20%,60%{transform:translate(-6px,3px)}40%,80%{transform:translate(6px,-3px)}}
+#psl{height:30px;min-height:30px;padding:0 12px}
+#psl.on{background:#ffd23f;color:#2b1d42}
+#pslRow{display:none;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px}
+#app.pslmode #pslRow{display:grid}
+#app.pslmode .ends{display:none}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.brand{letter-spacing:1px;white-space:nowrap}
+#psl{white-space:nowrap;padding:0 9px}
+.btns select{font-size:13px}
+@media(max-width:380px){.brand{font-size:10px;letter-spacing:.5px}.btns select{font-size:13px}}
+#likes{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}
+#likes span{display:flex;flex-direction:column;align-items:center;padding:4px 2px;border-radius:11px;font-size:11px;font-weight:900;white-space:nowrap;background:rgba(0,0,0,.28);border:2px solid transparent;transition:background .25s,border-color .25s}
+#likes span::after{font-size:9px;letter-spacing:.5px;content:"PSL ONLY";opacity:.65}
+#likes .yes{background:rgba(34,197,94,.35);border-color:#4ade80}
+#likes .yes::after{content:"✓ LIKES";opacity:1;color:#bbf7d0}
+#likes .no{background:rgba(239,68,68,.32);border-color:#f87171}
+#likes .no::after{content:"✗ DISLIKES";opacity:1;color:#fecaca}
+@media(max-height:700px){#likes{margin-top:4px}#likes span{padding:2px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="glass">
+    <div class="row"><span id="dot"></span><span class="brand">HYPERGAMY SIMULATOR</span><button id="psl" aria-pressed="false">PSL mode</button><button id="mute" aria-label="Mute sound"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button></div>
+    <div id="status" aria-live="polite"></div>
+    <div class="row"><div id="meter"><div id="fill"></div></div><div id="pct"></div></div>
+    <div id="msg"></div>
+    <div id="likes" aria-label="What she likes and dislikes">
+      <span data-k="0">Taller</span><span data-k="1">6 ft+</span><span data-k="2">Face</span><span data-k="3">Overall</span>
+    </div>
+  </header>
+
+  <main id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="chart"></g><g id="girl"></g><g id="guy"></g><g id="beast" style="display:none"></g><g id="marks"></g><g id="zoom" style="display:none"></g></svg><canvas id="fx"></canvas></main>
+
+  <section class="dock glass">
+    <div id="big"><span id="ft"></span><span id="cm"></span></div>
+    <input id="slider" type="range" min="48" max="108" step="1" value="68" aria-label="His height">
+    <div class="ends"><span>4'0"</span><span>‹ drag him ›</span><span>9'0"</span></div>
+    <div id="pslRow">
+      <label class="field">His face<select id="himSel"></select></label>
+      <label class="field">Her face<select id="herFace"></select></label>
+    </div>
+    <div class="btns">
+      <label class="field">Her height<select id="herSel"></select></label>
+      <button id="random" class="icon" aria-label="Random height" title="Random"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.6" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.6" fill="currentColor" stroke="none"/></svg></button>
+      <button id="reset" class="icon" aria-label="Reset" title="Reset"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M6.5 2.5v4h4"/></svg></button>
+      <button id="share" class="hot"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>Share verdict</button>
+    </div>
+  </section>
+
+  <div class="modal" id="shareModal"><div class="sheet">
+    <img id="card" alt="Your result card">
+    <div class="step"><button id="send" class="hot" style="font-size:14px">Share</button><button id="save" style="font-size:14px">Save image</button></div>
+    <small id="hint" style="opacity:.7">You can also press and hold the image to save it.</small>
+    <button data-close>Keep playing</button>
+  </div></div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const INK = "#2b1d42";
+const lerp = (a,b,t) => a+(b-a)*t;
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const ftin = i => `${Math.floor(i/12)}'${i%12}"`;
+const cm = i => Math.round(i*2.54);
+const pick = a => a[Math.random()*a.length|0];
+function el(tag,attrs={},parent){
+  const e=document.createElementNS(NS,tag); set(e,attrs); if(parent)parent.appendChild(e); return e;
+}
+function set(e,a){for(const k in a)e.setAttribute(k,a[k]);}
+
+/* ---------- DATA ---------- */
+const TIERS=[ // max inches, status, reactions, colour
+ [56,"Bro, we're just friends 💀",["She called you 'buddy'. Twice.","You've been added to the group chat. Just the group chat."],"#8b93a7"],
+ [61,"It's giving bestie energy",["She wants your opinion on another guy.","You're holding her bag. As a friend."],"#4de1ff"],
+ [64,"We can talk, I guess",["She replied 'haha' with one 'ha' missing.","Your personality is now on overtime."],"#62d6b0"],
+ [67,"Okay, not bad",["She looked twice. Once was by accident.","A solid 'hmm'. Build on it."],"#9be15d"],
+ [69,"Now we're talking 👀",["The eyebrow has moved. Repeat, the eyebrow has moved.","She put her phone face down."],"#ffd23f"],
+ [72,"She's paying attention",["She suddenly knows your name.","She laughed before the joke finished."],"#ffaa3d"],
+ [74,"Okay, tall guy!",["You've been asked to reach a top shelf.","Doorframes are getting nervous."],"#ff7a59"],
+ [77,"She's impressed 😭",["She's already texting the group chat.","Your knees have their own postcode."],"#ff4d9d"],
+ [84,"Bro is literally a skyscraper",["Planes are filing complaints.","How's the weather up there? No, seriously."],"#c56bff"],
+ [95,"Okay, this is getting weird 😨",["Is he still growing? Why is he still growing?","The ceiling has given up."],"#ff6a3d"],
+ [108,"THE HOLLOW has arrived 🌲",["Don't look up. It likes it when you look up.","She would like to go home now."],"#e11d2e"]
+];
+const tierOf = h => TIERS.findIndex(t=>h<=t[0]);
+const METER=[[48,3],[56,11],[61,24],[64,38],[67,54],[69,69],[72,81],[74,88],[77,95],[84,99],[95,60],[96,0],[108,0]];
+function meter(h){for(let i=1;i<METER.length;i++){const[a,p]=METER[i-1],[b,q]=METER[i];if(h<=b)return lerp(p,q,(h-a)/(b-a));}return 0;}
+
+/* face: browY, browTilt(+ = inner up), eye openness, mouth width, curve, open, blush, sweat */
+const FACE={
+ //            bY   bT   eye  mW  mC   mO  bl sw
+ unimpressed:[  .25,  0,  .48, 1.3,-.25, 0,  0, 0],
+ neutral:    [  0,    0,  .9,  1.2, .15, 0,  0, 0],
+ interested: [ -.4,  .15, 1,   1.5, .8,  0, .3, 0],
+ impressed:  [ -.7,  .3, 1.15, 1.8,1.2, .9,  1, 0],
+ surprised:  [-1.1,  .2, 1.35, .8,  0, 1.6, .7, 0],
+ nervous:    [ -.3,  .8, 1.15, 1.2,-.6, .2,  0, 1],
+ awkward:    [ -.1,  .45, .9,  1.4,-.1,  0, .6,.6],
+ happy:      [ -.3,  .1,  1,   1.8,1.1, .5, .4, 0],
+ confident:  [  .05,-.35, .82, 1.7, .9,  0,  0, 0],
+ proud:      [ -.35,-.15, .2,  2,  1.3, .9, .3, 0],
+ scared:     [ -.9,  .9, 1.4, 1.3, -.8, 1.3, 0, 1]
+};
+/* arm pose per side: elbow x,y, hand x,y as fraction of arm length; +x = away from body */
+const POSE={
+ relaxed:[[.14,.48,.14,.95],[.14,.48,.14,.95]],
+ fidget: [[.08,.48,-.3,.66],[.08,.48,-.3,.68]],
+ neck:   [[.1,.48,.1,.94],[.46,.04,.05,-.34]],
+ wave:   [[.12,.48,.12,.94],[.45,.22,.6,-.24]],
+ pocket: [[.3,.42,.02,.7],[.16,.48,.18,.94]],
+ hips:   [[.45,.34,.05,.6],[.45,.34,.05,.6]],
+ crossed:[[.2,.45,-.55,.34],[.2,.45,-.52,.44]],
+ onehip: [[.45,.34,.05,.62],[.14,.48,.14,.94]],
+ clasp:  [[.1,.5,-.16,.2],[.1,.5,-.16,.2]],
+ cheeks: [[.34,.4,-.14,-.28],[.34,.4,-.14,-.28]]
+};
+
+/* ---------- CHARACTER RIG ---------- */
+class Person{
+  constructor(root,girl){
+    this.girl=girl; this.side=girl?1:-1; // facing direction
+    this.skin=girl?"#f2b896":"#c98a63"; this.hair=girl?"#5a2a3f":"#231a2e";
+    this.top=girl?"#ff5fa2":"#4c6fff"; this.bottom=girl?"#553c9a":"#2f3152";
+    this.root=root;
+    this.shadow=el("ellipse",{fill:"#2b1d42",opacity:.18},root);
+    const line=(c,p)=>el("path",{fill:"none",stroke:c,"stroke-linecap":"round","stroke-linejoin":"round"},p||root);
+    this.legs=[line(girl?this.skin:this.bottom),line(girl?this.skin:this.bottom)];
+    this.shoes=[0,1].map(()=>el("path",{fill:girl?"#2b1d42":"#fff",stroke:INK,"stroke-width":.35},root));
+    this.upper=el("g",{},root);
+    this.hairWrap=el("g",{},this.upper); this.hairBack=el("g",{id:girl?"hbHer":"hbHim"},this.hairWrap);
+    this.neck=line(this.skin,this.upper);
+    this.hips=el("path",{fill:this.bottom},this.upper);
+    this.torso=el("path",{fill:this.top},this.upper);
+    this.detail=line("#ffffff",this.upper);
+    this.headWrap=el("g",{},this.upper); this.head=el("g",{id:girl?"hdHer":"hdHim"},this.headWrap);
+    this.arms=[0,1].map(()=>({u:line(this.top,this.upper),f:line(this.skin,this.upper),h:el("circle",{fill:this.skin},this.upper)}));
+    this.buildHead();
+    this.f=FACE.neutral.slice(); this.arm=POSE.relaxed.map(a=>a.slice());
+    this.look=[this.side,0]; this.tilt=0; this.lean=0; this.blink=2+Math.random()*2;
+  }
+  buildHead(){
+    const h=this.head, g=this.girl;
+    if(g) el("path",{fill:this.hair,d:"M0-5.2C-5.4-5.2-5.8-1-5.5 2C-5.3 5-6.6 8-5 9.5C-2 11 2 11 5 9.5C6.6 8 5.3 5 5.5 2C5.8-1 5.4-5.2 0-5.2Z"},this.hairBack);
+    for(const s of[-1,1]) el("circle",{cx:4*s,cy:.6,r:1,fill:this.skin},h);
+    this.skull=el("path",{fill:this.skin},h);
+    this.face=el("g",{},h);
+    this.blush=[-1,1].map(s=>el("ellipse",{cx:2.6*s,cy:1.9,rx:1,ry:.55,fill:"#ff4d7d"},this.face));
+    this.eyes=[-1,1].map(s=>{
+      const e=el("g",{},this.face);
+      el("ellipse",{rx:1.15,ry:1.25,fill:"#fff"},e);
+      const p=el("g",{},e);
+      el("circle",{r:.72,fill:INK},p); el("circle",{cx:.25,cy:-.25,r:.24,fill:"#fff"},p);
+      const lash=el("path",{d:g?`M-1.2-.7Q0-1.7 1.2-.7l${s>0?".5-.4":"0 0"}`:"M-1.1-.8Q0-1.6 1.1-.8",fill:"none",stroke:INK,"stroke-width":g?.38:.2,"stroke-linecap":"round"},e);
+      return{e,p,x:1.75*s,lash};
+    });
+    this.brows=[-1,1].map(()=>el("path",{fill:"none",stroke:this.hair,"stroke-width":g?.38:.6,"stroke-linecap":"round"},this.face));
+    this.nose=el("path",{d:"M-.25 1.4Q0 1.85.4 1.5",fill:"none",stroke:"#9c5a45","stroke-width":.25,"stroke-linecap":"round"},this.face);
+    this.mouth=el("path",{fill:"#8c2448",stroke:g?"#c22f63":"#6d2a35","stroke-width":.35,"stroke-linejoin":"round","stroke-linecap":"round"},this.face);
+    el("path",{fill:this.hair,d:g
+      ?"M-4.6 1C-5.4-3.4-3-5 0-5C3.4-5 5.4-3 4.6 1C4.2-1 3.6-2 2.8-2.6C.8-1.4-1.8-1.4-3.2-2.4C-3.9-1.6-4.4-.6-4.6 1Z"
+      :"M-4.4-.2C-5-3-4-4.4-2.2-4.5C-1-5.3 2.4-5.3 3.4-4.2C4.8-3.8 5-2 4.4-.2C4-1.8 3.6-2.4 2.8-2.9C1-2.1-1.6-2.3-3-3C-3.8-2.2-4.1-1.4-4.4-.2Z"},h);
+    if(g){const c=el("g",{},h); el("circle",{cx:3.3,cy:-3.4,r:.8,fill:"#ffd23f"},c);}
+    this.flaws=el("g",{},this.face);
+    [[-3,1],[-2.2,2.4],[2.8,1.5],[1.9,3.9],[-1.2,-3]].forEach(([x,y])=>el("circle",{cx:x,cy:y,r:.3,fill:"#c4455a"},this.flaws));
+    el("path",{d:"M-2.8 1.3Q-1.7 2-.7 1.3M.7 1.3Q1.7 2 2.8 1.3",fill:"none",stroke:"#6b3a63","stroke-width":.35},this.flaws);
+    this.bones=el("path",{d:"M-4 1.6L-3.1 2.5M4 1.6L3.1 2.5",fill:"none",stroke:"#7a3f30","stroke-width":.45,"stroke-linecap":"round"},this.face);
+    this.messy=el("path",{d:"M-2-4.6l-1.6-1.8M0-4.9l.3-2M2-4.6l2-1.4M-3.8-3l-2-.4",fill:"none",stroke:this.hair,"stroke-width":.35,"stroke-linecap":"round"},h);
+    this.shine=el("path",{d:"M-3-3.5Q0-5 3-3.6",fill:"none",stroke:"#fff","stroke-width":.55,"stroke-linecap":"round"},h);
+    this.q=3; this.goal=3;
+    this.sweat=el("path",{d:"M5-2.6q1.1 1.7 0 2.2q-1.1-.5 0-2.2",fill:"#57cfff"},h);
+  }
+  update(dt,t,o){
+    const k=1-Math.exp(-dt*11), H=o.h, s=H/68, g=this.girl;
+    const target=FACE[o.mood];
+    this.f=this.f.map((v,i)=>lerp(v,target[i],k));
+    const [bY,bT,eye,mW,mC,mO,bl,sw]=this.f;
+    const P=POSE[o.pose];
+    this.q=lerp(this.q,this.goal,k*.7);
+    const u=(this.q-3)/3, lo=Math.max(0,-u), hi=Math.max(0,u);
+    const jx=3.9-.3*lo+(g?-.2:.4)*hi, jy=2.7+(g?-.3:.6)*hi, cw=1.8-.2*lo+(g?-.7:.4)*hi, chin=4.7-.6*lo+(g?.4:.8)*hi, round=.6+(g?0:-.35*hi);
+    this.skull.setAttribute("d",`M-4.3 0C-4.3-6.3 4.3-6.3 4.3 0L${jx} ${jy}L${cw} ${chin}Q0 ${chin+round} ${-cw} ${chin}L${-jx} ${jy}Z`);
+    const ns=1+.9*lo-.1*hi;
+    this.nose.setAttribute("transform",`translate(0 1.6) scale(${ns}) translate(0 -1.6)`);
+    this.flaws.setAttribute("opacity",lo); this.messy.setAttribute("opacity",lo);
+    this.bones.setAttribute("opacity",hi*(g?.2:.4)); this.shine.setAttribute("opacity",hi*.55);
+    this.arm=this.arm.map((a,i)=>a.map((v,j)=>lerp(v,P[i][j],1-Math.exp(-dt*8))));
+    this.look=this.look.map((v,i)=>lerp(v,o.look[i],k));
+    this.tilt=lerp(this.tilt,o.tilt,k*.7); this.lean=lerp(this.lean,o.lean,k*.5);
+
+    const headH=14*Math.sqrt(s), br=Math.sin(t*2.1+(g?1.5:0))*.3;
+    const headY=-H+headH/2, shY=-(H-headH-1)+br*.4, hipY=-H*(g?.4:.42);
+    const sw2=(g?5.3:6.9)*Math.pow(s,.8)*(1+o.chest*.12), hw=(g?4.9:4.4)*Math.pow(s,.7);
+    const legW=(g?3.1:4.3)*Math.pow(s,.6), armW=(g?2.5:3.3)*Math.pow(s,.65), armL=H*.34;
+    set(this.shadow,{cx:0,cy:0,rx:sw2*1.5,ry:1.6});
+    [-1,1].forEach((d,i)=>{
+      const fx=d*hw*.68;
+      set(this.legs[i],{d:`M${d*hw*.48} ${hipY}L${fx} -2.6`,"stroke-width":legW});
+      set(this.shoes[i],{d:`M${fx-legW*.65} 0Q${fx-legW*.7}-3.2 ${fx}-3.2Q${fx+legW*.7}-3.2 ${fx+legW*.65+d*.8} 0Z`});
+    });
+    this.upper.setAttribute("transform",`rotate(${this.lean+Math.sin(t*.9+(g?2:0))*.5} 0 ${hipY})`);
+    set(this.neck,{d:`M0 ${headY+headH*.3}L0 ${shY+1.5}`,"stroke-width":2.8*Math.sqrt(s)});
+    const waist=hw*(g?.72:.95), torsoEnd=g?lerp(shY,hipY,.82):hipY+.8;
+    set(this.torso,{d:`M${-sw2+2} ${shY}L${sw2-2} ${shY}Q${sw2} ${shY} ${sw2} ${shY+2.6}L${waist} ${torsoEnd}Q0 ${torsoEnd+1.3} ${-waist} ${torsoEnd}L${-sw2} ${shY+2.6}Q${-sw2} ${shY} ${-sw2+2} ${shY}Z`});
+    const hem=g?hipY+H*.1:hipY+3.2*s;
+    set(this.hips,{d:g
+      ?`M${-waist} ${torsoEnd-1}L${waist} ${torsoEnd-1}L${hw*1.45} ${hem}Q0 ${hem+2} ${-hw*1.45} ${hem}Z`
+      :`M${-waist} ${hipY-1}L${waist} ${hipY-1}L${hw*.92} ${hem}L.4 ${hem}L0 ${hipY+1}L-.4 ${hem}L${-hw*.92} ${hem}Z`});
+    set(this.detail,{d:g?`M${-sw2*.35} ${shY+.3}Q0 ${shY+2.6} ${sw2*.35} ${shY+.3}`:`M${-sw2*.3} ${shY+.2}L0 ${shY+2.8}L${sw2*.3} ${shY+.2}M0 ${shY+2.8}L0 ${torsoEnd}`,"stroke-width":.55,opacity:.8});
+    const hs=headH/10;
+    const headT=`translate(0 ${headY}) rotate(${this.tilt+Math.sin(t*1.3+(g?0:2))*1.2}) scale(${hs})`;
+    this.headWrap.setAttribute("transform",headT); this.hairWrap.setAttribute("transform",headT);
+    [-1,1].forEach((d,i)=>{
+      let [ex,ey,hx,hy]=this.arm[i];
+      if(o.pose==="wave"&&i===1) hx+=Math.sin(t*9)*.1;
+      if(o.pose==="fidget") hy+=Math.sin(t*13+i*3)*.025;
+      const x=d*(sw2-armW*.45), y=shY+armW*.7, X=x+d*ex*armL, Y=y+ey*armL, A=x+d*hx*armL, B=y+hy*armL+br*.3;
+      const a=this.arms[i];
+      set(a.u,{d:`M${x} ${y}L${X} ${Y}`,"stroke-width":armW});
+      set(a.f,{d:`M${X} ${Y}L${A} ${B}`,"stroke-width":armW*.8});
+      set(a.h,{cx:A,cy:B,r:armW*.55});
+    });
+    // face
+    this.blink-=dt; if(this.blink<-.14) this.blink=1.8+Math.random()*3;
+    const open=this.blink<0?.08:eye;
+    const [lx,ly]=this.look;
+    this.face.setAttribute("transform",`translate(${lx*.55} ${ly*.45})`);
+    this.eyes.forEach(E=>{
+      E.e.setAttribute("transform",`translate(${E.x} -.1) rotate(${(E.x>0?-1:1)*u*11}) scale(${1+(g?.14:.04)*u} ${Math.max(this.blink<0?.08:.75*hi,open*(1+(g?.1:-.1)*u))})`);
+      E.p.setAttribute("transform",`translate(${clamp(lx,-1,1)*.4} ${clamp(ly,-1,1)*.45})`);
+    });
+    [-1,1].forEach((d,i)=>{
+      const y=-2+bY, inner=y-bT*.7, outer=y+bT*.25;
+      this.brows[i].setAttribute("stroke-width",(g?.38:.62)+(g?.08:.3)*u);
+      this.brows[i].setAttribute("d",`M${d*.8} ${inner}Q${d*1.8} ${y-.55} ${d*2.8} ${outer}`);
+    });
+    const my=2.9, cy=-mC*.4;
+    this.mouth.setAttribute("d",`M${-mW} ${my+cy}Q0 ${my+mC*.6} ${mW} ${my+cy}Q0 ${my+mC*.9+mO*1.6} ${-mW} ${my+cy}Z`);
+    this.blush.forEach(b=>b.setAttribute("opacity",bl*.45));
+    this.sweat.setAttribute("opacity",sw);
+    this.sweat.setAttribute("transform",`translate(0 ${(t*1.6%1.6)*sw})`);
+    return {headY,headH};
+  }
+}
+
+/* ---------- STATE ---------- */
+const S={h:68,shown:68,vel:0,her:64,herShown:64,tier:-1,muted:false,pct:68,surprise:0,glance:0,nextGlance:4,msg:0};
+const girl=new Person($("girl"),true), guy=new Person($("guy"),false);
+let W=360,H=420,ground=400,ppi=4,gx=100,mx=260;
+
+/* ---------- THE HOLLOW (original creature, 100 units tall) ---------- */
+const beast=$("beast"), B={};
+(function(){
+  const path=(d,a,p=beast)=>el("path",Object.assign({d},a),p);
+  const stroke=(c,w)=>({fill:"none",stroke:c,"stroke-width":w,"stroke-linecap":"round","stroke-linejoin":"round"});
+  el("ellipse",{cx:0,cy:0,rx:17,ry:2,fill:"#000",opacity:.35},beast);
+  path("M-6-40L-10-20L-7-1M6-40L10-20L7-1",stroke("#3a2a20",4));
+  path("M-7-1l-6 1M-7-1l-1 1M-7-1l4 1M7-1l6 1M7-1l1 1M7-1l-4 1",stroke("#3a2a20",1.6));
+  B.body=el("g",{},beast);
+  B.arms=[-1,1].map(d=>{const g=el("g",{},B.body);
+    path(`M${d*9}-70L${d*20}-50L${d*18}-27`,stroke("#4a3527",3.6),g);
+    path(`M${d*18}-27l${d*5} 9M${d*18}-27l${d} 11M${d*18}-27l${-d*4} 9`,stroke("#e8dcc0",1),g);return g;});
+  path("M-11-73Q0-80 11-73L14-46L17-30L11-35L8-27L3-36L-1-26L-5-36L-10-28L-12-37L-17-31L-14-48Z",{fill:"#27392b",stroke:"#142018","stroke-width":1},B.body);
+  path("M-8-66q5 8 1 17M6-62q-3 9 3 16M0-70v12",stroke("#4f6b45",1.2),B.body);
+  B.head=el("g",{},B.body);
+  [-1,1].forEach(d=>path(`M${d*5}-88L${d*11}-95L${d*10}-102M${d*11}-95L${d*19}-99M${d*15}-97L${d*17}-104`,stroke("#cbb994",1.8),B.head));
+  path("M0-92C8-92 10-86 9-80L6-73L0-70L-6-73L-9-80C-10-86-8-92 0-92Z",{fill:"#5a4130",stroke:"#2a1c12","stroke-width":.8},B.head);
+  B.eyes=[-1,1].map(d=>{
+    path(`M${d*1.4}-82Q${d*4}-87 ${d*7}-84Q${d*5}-79 ${d*1.4}-82Z`,{fill:"#120a06"},B.head);
+    return el("circle",{cx:d*4,cy:-82.6,r:1.3,fill:"#ffd83a"},B.head);});
+  path("M-6-77L-4-75.5L-2.5-77.5L-1-75L.5-77.5L2-75L3.5-77.5L4.5-75.5L6-77L4-72.5L0-71.5L-4-72.5Z",{fill:"#120a06",stroke:"#e8dcc0","stroke-width":.4},B.head);
+})();
+function animateBeast(t){
+  beast.setAttribute("transform",`translate(${mx} ${ground}) scale(${ppi*S.shown/104})`);
+  B.body.setAttribute("transform",`rotate(${Math.sin(t*.8)*2} 0 -40)`);
+  B.head.setAttribute("transform",`rotate(${Math.sin(t*.5)*7-6+(Math.sin(t*5)>.96?9:0)} 0 -72)`);
+  B.arms.forEach((a,i)=>a.setAttribute("transform",`rotate(${Math.sin(t*1.7+i*2)*4} ${i?9:-9} -70)`));
+  B.eyes.forEach(e=>e.setAttribute("r",1.2+Math.sin(t*7)*.25));
+}
+
+/* ---------- CHART ---------- */
+function text(p,x,y,str,a={}){const t=el("text",Object.assign({x,y,fill:INK,"font-size":10,"font-weight":800,"font-family":"system-ui,sans-serif"},a),p);t.textContent=str;return t;}
+let view=85;
+function layout(){
+  const r=$("stage").getBoundingClientRect(); W=r.width; H=r.height;
+  ground=H-22; ppi=(ground-40)/view;
+  gx=W*.3; mx=W*.71;
+  $("svg").setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const c=$("chart"); c.textContent="";
+  for(let i=0;i<=132;i++){
+    const y=ground-i*ppi; if(y<24)break;
+    const foot=i%12===0, half=i%6===0;
+    el("line",{x1:half?34:38,x2:half?W-34:44,y1:y,y2:y,stroke:"#5b3fb8","stroke-width":foot?1.4:half?.8:.6,opacity:foot?.45:half?.22:.35},c);
+    if(half&&i>=12&&(ppi*6>11||foot)) text(c,5,y+3.5,ftin(i),{"font-size":foot?11.5:9,opacity:foot?.9:.55});
+  }
+  for(let v=20;v<=240;v+=10){
+    const y=ground-v/2.54*ppi; if(y<24)break;
+    el("line",{x1:W-32,x2:W-27,y1:y,y2:y,stroke:INK,opacity:.5},c);
+    if(ppi*3.9>10||v%20===0) text(c,W-4,y+3,v,{"text-anchor":"end","font-size":9,opacity:.7});
+  }
+  text(c,5,12,"FT",{opacity:.5,"font-size":9}); text(c,W-4,12,"CM",{"text-anchor":"end",opacity:.5,"font-size":9});
+  el("rect",{x:0,y:ground,width:W,height:H-ground,fill:"#5b3fb8"},c);
+  el("rect",{x:0,y:ground,width:W,height:3,fill:"#2b1d42"},c);
+  const fx=$("fx"),d=Math.min(devicePixelRatio||1,2); fx.width=W*d; fx.height=H*d; fx.getContext("2d").setTransform(d,0,0,d,0,0);
+}
+
+/* ---------- HEIGHT MARKERS ---------- */
+const marks=$("marks");
+function makeMark(color){
+  const line=el("line",{stroke:color,"stroke-width":2,"stroke-dasharray":"5 4"},marks);
+  const g=el("g",{},marks);
+  el("rect",{x:-39,y:-27,width:78,height:24,rx:12,fill:color},g);
+  const t=text(g,0,-11,"",{fill:"#fff","text-anchor":"middle","font-size":12});
+  return{line,g,t};
+}
+const mGirl=makeMark("#e0307e"), mGuy=makeMark("#3452e8");
+const gap=el("path",{fill:"none",stroke:INK,"stroke-width":2,"stroke-linecap":"round"},marks);
+const gapBg=el("rect",{rx:11,fill:INK,width:74,height:35},marks);
+const gapT=text(marks,0,0,"",{fill:"#fff","text-anchor":"middle","font-size":12});
+const gapT2=text(marks,0,0,"",{fill:"#ffd23f","text-anchor":"middle","font-size":10});
+const eww=el("g",{style:"display:none"},$("svg"));
+el("path",{d:"M-30-17H32Q42-17 42-7V7Q42 17 32 17H-30Q-40 17-40 7V6L-52 0L-40-6V-7Q-40-17-30-17Z",fill:"#fff",stroke:INK,"stroke-width":2.5},eww);
+text(eww,1,6,"EWW 🤢",{"text-anchor":"middle","font-size":17,"font-weight":900});
+function drawMarks(){
+  // her speech bubble, only while the roast is showing
+  eww.style.display=pslActive()&&bandNow()[1].startsWith("Eww")?"":"none";
+  eww.setAttribute("transform",`translate(${W*.51} ${50+Math.sin(performance.now()/180)*2})`);
+  const yg=ground-S.herShown*ppi, ym=ground-S.shown*ppi, mid=W*.505;
+  set(mGirl.line,{x1:36,x2:mid,y1:yg,y2:yg}); set(mGuy.line,{x1:mid,x2:W-34,y1:ym,y2:ym});
+  mGirl.g.setAttribute("transform",`translate(${gx} ${yg})`); mGuy.g.setAttribute("transform",`translate(${mx} ${ym})`);
+  mGirl.t.textContent=`HER ${ftin(S.her)}`; mGuy.t.textContent=`${S.h>=96?"IT":"HIM"} ${ftin(S.h)}`;
+  gap.setAttribute("d",`M${mid-6} ${yg}h12M${mid} ${yg}V${ym}M${mid-6} ${ym}h12`);
+  const d=S.h-S.her, cy=clamp((yg+ym)/2,20,ground-40);
+  set(gapBg,{x:mid-37,y:cy-17});
+  set(gapT,{x:mid,y:cy-3}); set(gapT2,{x:mid,y:cy+11});
+  gapT.textContent=d===0?"EVEN":`${d>0?"+":"−"}${Math.abs(d)} in`;
+  gapT2.textContent=d===0?"eye to eye":`${Math.round(Math.abs(d)*2.54)} cm ${d>0?"taller":"shorter"}`;
+}
+
+/* ---------- SOUND, HAPTICS, PARTICLES ---------- */
+let ac;
+function tone(f,d=.07,type="sine",v=.08,when=0){
+  if(S.muted)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==="suspended")ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+when;
+    o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
+  }catch(e){}
+}
+const buzz=p=>{if(navigator.vibrate&&navigator.userActivation&&navigator.userActivation.hasBeenActive)navigator.vibrate(p);};
+let parts=[];
+function burst(x,y,glyphs,n){
+  for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*240,vy:-60-Math.random()*220,r:Math.random()*6,life:1.4,
+    g:glyphs?pick(glyphs):null,c:pick(["#ff4d9d","#ffd23f","#4de1ff","#8b5cf6","#62d6b0"]),s:5+Math.random()*7});
+  parts=parts.slice(-160);
+}
+function drawFx(dt){
+  const c=$("fx").getContext("2d"); c.clearRect(0,0,W,H);
+  parts=parts.filter(p=>(p.life-=dt)>0);
+  for(const p of parts){
+    p.vy+=330*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=dt*5;
+    c.save();c.globalAlpha=Math.min(1,p.life*2);c.translate(p.x,p.y);
+    if(p.g){c.font=`${p.s*2.3}px system-ui`;c.textAlign="center";c.fillText(p.g,0,0);}
+    else{c.rotate(p.r);c.fillStyle=p.c;c.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);}
+    c.restore();
+  }
+}
+
+/* ---------- LOGIC ---------- */
+const HER_MOOD=["unimpressed","unimpressed","neutral","neutral","interested","interested","impressed","impressed","surprised","surprised","scared"];
+const HER_POSE=["crossed","crossed","relaxed","relaxed","onehip","onehip","clasp","clasp","cheeks","cheeks","cheeks"];
+const HIS_MOOD=["nervous","nervous","awkward","happy","happy","confident","confident","proud","proud","awkward","proud"];
+const HIS_POSE=["fidget","fidget","neck","relaxed","wave","pocket","pocket","hips","hips","neck","hips"];
+
+function setHeight(v){
+  v=clamp(Math.round(v),48,108);
+  const old=S.h; S.h=v; $("slider").value=v;
+  if(v===old&&S.tier>=0)return;
+  $("ft").textContent=ftin(v); $("cm").textContent=cm(v)+" cm";
+  $("slider").setAttribute("aria-valuetext",`${ftin(v)}, ${cm(v)} centimetres`);
+  if(S.tier<0){applyTier(tierOf(v));return;}
+  tone(220+(v-48)*17,.05,"triangle",.07); buzz(5);
+  if(Math.abs(v-old)>=6)S.surprise=.8;
+  const n=tierOf(v);
+  if(n!==S.tier){
+    const up=n>S.tier; applyTier(n);
+    [0,1,2].forEach(i=>tone((up?[523,659,784]:[392,311,247])[i],.14,"sine",.09,i*.07));
+    buzz(n>=6?[20,30,40]:18);
+    if(up&&n>=4) burst(mx,Math.max(30,ground-v*ppi),n>=7?["💖","✨","😍"]:null,n>=7?26:20);
+    if(!up&&n<=1) burst(mx,ground-v*ppi,["💀","🫂"],8);
+  }
+  if(v>=96&&old<96){ const st=$("stage"); st.classList.remove("quake"); void st.offsetWidth; st.classList.add("quake"); [110,82,55].forEach((f,i)=>tone(f,.9,"sawtooth",.12,i*.18)); buzz([120,60,220]); burst(mx,H*.3,["🍂","🦇"],30); }
+  if(S.psl) refresh();
+  if(v===84&&old<84){burst(W/2,H*.4,["🏙️","✨","☁️","🛩️"],30);buzz([50,40,80]);}
+}
+function applyTier(n){
+  S.tier=n; const t=TIERS[n]; const dread=n===10; $("app").classList.toggle("dread",dread); $("guy").style.display=dread?"none":""; $("beast").style.display=dread?"":"none"; S.msg=Math.random()*2|0;
+  const st=$("status"); st.textContent=t[1]; st.classList.remove("pop"); void st.offsetWidth; st.classList.add("pop");
+  $("msg").textContent=t[2][S.msg]; $("dot").style.background=t[3];
+}
+function setHer(v){
+  S.her=clamp(v,58,74); 
+  $("herSel").value=S.her;
+  if(S.psl) refresh();
+}
+
+/* ---------- PSL MODE (cartoon joke ratings) ---------- */
+const PSL={him:["Sub-5","LTN","MTN","HTN","Chadlite","Chad","True Adam"],
+           her:["Sub-5","LTB","MTB","HTB","Stacylite","Stacy","True Eve"]};
+const FACE_SCORE=[4,18,40,60,76,90,99];
+const LINES=["The lighting is being blamed.","A haircut would change the plot.","Perfectly normal. Criminally underrated.","People are starting to hold doors.","Mirrors are being very polite.","Strangers forget what they were saying.","The game engine is blushing."];
+S.psl=false; S.face={him:2,her:2};
+function score(){
+  if(S.h>=96) return 0;
+  return S.psl?accept(S.face.him):meter(S.h);
+}
+/* PSL status comes from face + height together: [min score, status, colour, mood index] */
+const BANDS=[[0,"It's over 💀","#8b93a7",0],[15,"Bestie zone. Deeply.","#4de1ff",1],[30,"She's being polite","#62d6b0",3],
+ [45,"Okay, there's potential","#9be15d",4],[60,"Now we're talking 👀","#ffd23f",5],[72,"She's paying attention","#ffaa3d",6],
+ [84,"She's impressed 😭","#ff4d9d",7],[93,"He's mogging the whole chart 👑","#c56bff",8]];
+const bandNow=()=>{
+  // short (5'4" or under) with a Sub-5 or LTN face gets the roast
+  if(S.h<=64&&S.face.him<=1) return [0,"Eww 🤢 Is he even human?","#8b93a7",0];
+  return BANDS.filter(b=>score()>=b[0]).pop();
+};
+const pslActive=()=>S.psl&&S.tier>=0&&S.tier<9;
+function refresh(){
+  if(S.tier<0)return;
+  const b=pslActive()?bandNow():null, t=TIERS[S.tier], text=b?b[1]:t[1], st=$("status");
+  $("dot").style.background=b?b[2]:t[3];
+  if(st.textContent!==text){st.textContent=text;st.classList.remove("pop");void st.offsetWidth;st.classList.add("pop");}
+  $("msg").textContent=b?need():t[2][S.msg];
+}
+/* her standards: the higher her rating and height, the more he needs */
+const PASS=60;
+function accept(him){
+  const bar=(FACE_SCORE[S.face.her]-40)*.6+(S.her-64)*1.5;
+  return clamp(meter(S.h)*.35+FACE_SCORE[him]*.65-bar,1,99);
+}
+function need(){
+  if(accept(S.face.him)>=PASS) return "✅ Accepted. He clears her bar.";
+  const i=PSL.him.findIndex((_,i)=>accept(i)>=PASS);
+  return i<0?"❌ No face clears her bar at this height.":`❌ Rejected. Needs ${PSL.him[i]} at this height.`;
+}
+function syncPsl(){
+  guy.goal=S.psl?S.face.him:3; girl.goal=S.psl?S.face.her:3;
+  $("himSel").value=S.face.him; $("herFace").value=S.face.her;
+}
+$("psl").onclick=()=>{
+  S.psl=!S.psl; $("psl").classList.toggle("on",S.psl); $("psl").setAttribute("aria-pressed",S.psl);
+  $("app").classList.toggle("pslmode",S.psl); syncPsl(); tone(S.psl?880:440,.1);
+  refresh();
+};
+for(const [id,w] of [["himSel","him"],["herFace","her"]]){
+  PSL[w].forEach((n,i)=>$(id).add(new Option(n,i)));
+  $(id).onchange=e=>{
+    S.face[w]=+e.target.value; syncPsl(); refresh(); tone(260+S.face[w]*90,.12,"triangle"); buzz(10);
+    if(S.face[w]===6) burst(w==="him"?mx:gx,H*.35,["✨","👑"],22);
+  };
+}
+syncPsl();
+
+/* close-up portraits, mirrored live from the characters */
+const zooms=["Her","Him"].map(who=>{
+  const g=el("g",{},$("zoom")), clip=el("clipPath",{id:"clip"+who},g);
+  el("circle",{r:40},clip); el("circle",{r:40,fill:"#fff"},g);
+  const inner=el("g",{"clip-path":`url(#clip${who})`},g), face=el("g",{transform:"translate(0 -1) scale(6)"},inner);
+  el("use",{href:"#hb"+who},face); el("use",{href:"#hd"+who},face);
+  el("circle",{r:40,fill:"none",stroke:who==="Her"?"#e0307e":"#3452e8","stroke-width":4},g);
+  return g;
+});
+
+/* her likes and dislikes, shown at a glance (null = not judged) */
+const chips=[...document.querySelectorAll("#likes span")];
+function checks(){
+  const beast=S.h>=96;
+  const res=[!beast&&S.h>S.her, !beast&&S.h>=72, S.psl?!beast&&S.face.him>=S.face.her:null, !beast&&score()>=60];
+  chips.forEach((c,i)=>{const v=res[i]===null?"":res[i]?"yes":"no"; if(c.className!==v)c.className=v;});
+}
+
+/* ---------- LOOP ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min((now-last)/1000,.04), t=now/1000; last=now;
+  // spring for a little overshoot
+  S.vel+=((S.h-S.shown)*240-S.vel*23)*dt; S.shown+=S.vel*dt;
+  S.herShown=lerp(S.herShown,S.her,1-Math.exp(-dt*10));
+  S.surprise-=dt; S.nextGlance-=dt;
+  if(S.nextGlance<0){S.glance=1;S.nextGlance=3.5+Math.random()*4;}
+  S.glance-=dt;
+  const n=S.tier, m=pslActive()?bandNow()[3]:n, scale=a=>`scale(${a})`;
+  girl.root.setAttribute("transform",`translate(${gx} ${ground}) ${scale(ppi)}`);
+  guy.root.setAttribute("transform",`translate(${mx} ${ground}) ${scale(ppi)}`);
+  // where each head sits, so they can look at each other
+  const eyeHer=S.herShown-7, eyeHim=S.shown-7, dx=(mx-gx)/ppi, up=Math.atan2(eyeHim-eyeHer,dx)*180/Math.PI;
+  const ly=clamp((eyeHer-eyeHim)/10,-1.2,1.2);
+  let herLook=[1,ly], herTilt=-up*.55;
+  if(S.glance>0){herLook=[.5,-1.3];herTilt=-14;}
+  girl.update(dt,t,{h:S.herShown,mood:S.surprise>0?"surprised":HER_MOOD[m],pose:HER_POSE[m],look:herLook,tilt:herTilt,
+    lean:[-3,-2,0,0,1.5,2,3,3,-3,-5,-9][n],chest:0});
+  guy.update(dt,t,{h:S.shown,mood:HIS_MOOD[m],pose:HIS_POSE[m],
+    look:n<2&&Math.sin(t*2)>.2?[.7,.9]:[-1,-ly],tilt:up*.45+(n<2?-5:0),
+    lean:[-5,-4,-2,0,0,1,1.5,2,2,0,0][n],chest:clamp((S.shown-60)/20,-.3,1)});
+  const want=Math.max(85,S.shown+14)*(S.psl?1.24:1);
+  $("zoom").style.display=S.psl?"":"none";
+  zooms[0].setAttribute("transform",`translate(${gx-8} 50)`); zooms[1].setAttribute("transform",`translate(${mx+8} 50)`);
+  zooms[1].style.display=n===10?"none":"";
+  if(Math.abs(want-view)>.25){view=lerp(view,want,1-Math.exp(-dt*7));layout();}
+  if(n===10) animateBeast(t);
+  drawMarks(); drawFx(dt); checks();
+  S.pct=lerp(S.pct,score(),1-Math.exp(-dt*9));
+  $("fill").style.transform=`scaleX(${S.pct/100})`; $("pct").textContent=Math.round(S.pct)+"%";
+  requestAnimationFrame(frame);
+}
+
+/* ---------- RESULT CARD ---------- */
+function verdict(){
+  const d=S.h-S.her;
+  const gapLine=S.h>=96?`${d}" taller and not blinking. Run.`:d<0?`She's ${-d}" taller. Confidence is doing the heavy lifting.`
+    :d===0?"Perfectly level. Nobody gets the top shelf."
+    :d<=6?`A ${d}" gap. Suspiciously movie-poster.`
+    :d<=12?`A ${d}" gap. Bring a step stool to the photos.`
+    :`A ${d}" gap. Long-distance relationship, vertically.`;
+  return[pslActive()?bandNow()[1]:TIERS[S.tier][1],pslActive()?need():gapLine];
+}
+let blob=null;
+function wrap(c,str,y,max,lh){
+  let line="";
+  for(const w of str.split(" ")){
+    if(line&&c.measureText(line+" "+w).width>max){c.fillText(line,540,y);y+=lh;line=w;}else line+=(line?" ":"")+w;
+  }
+  c.fillText(line,540,y); return y+lh;
+}
+async function makeCard(){
+  const cv=document.createElement("canvas");cv.width=1080;cv.height=1350;const c=cv.getContext("2d");
+  const g=c.createLinearGradient(0,0,1080,1350);g.addColorStop(0,"#7b3ff2");g.addColorStop(.5,"#ff4d9d");g.addColorStop(1,"#ff9a4d");
+  c.fillStyle=g;c.fillRect(0,0,1080,1350);
+  c.textAlign="center";c.fillStyle="#fff";c.font="900 34px system-ui";c.fillText("H Y P E R G A M Y   S I M U L A T O R",540,70);
+  c.font="900 62px system-ui";const [v1,v2]=verdict();wrap(c,v1,148,980,68);
+  c.fillStyle="#fbf6ff";c.beginPath();c.rect(60,275,960,770);c.fill();
+  const base=990, p=Math.min(7.6,680/(S.h+6));
+  c.strokeStyle="rgba(91,63,184,.25)";c.fillStyle="#2b1d42";c.font="800 24px system-ui";
+  for(let i=12;i*p<=690;i+=12){const y=base-i*p;c.beginPath();c.moveTo(150,y);c.lineTo(930,y);c.stroke();
+    c.textAlign="left";c.fillText(ftin(i),80,y+8);c.textAlign="right";c.fillText(cm(i),1000,y+8);}
+  c.fillStyle="#5b3fb8";c.fillRect(60,base,960,55);
+  const ser=(node,x,k=p)=>{const n=node.cloneNode(true);n.style.display="";n.setAttribute("transform",`translate(${x} ${base}) scale(${k})`);return new XMLSerializer().serializeToString(n);};
+  const svg=`<svg xmlns="${NS}" width="1080" height="1350">${ser(girl.root,350)}${(S.h>=96?(animateBeast(0),ser(beast,730*1,p*S.shown/104)):ser(guy.root,730))}</svg>`;
+  await new Promise(res=>{const im=new Image();im.onload=()=>{c.drawImage(im,0,0);res();};im.onerror=res;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);});
+  c.textAlign="center";c.fillStyle="#fff";c.font="900 46px system-ui";
+  c.fillText(`HER ${ftin(S.her)} · ${cm(S.her)} cm`,300,1110);c.fillText(`${S.h>=96?"IT":"HIM"} ${ftin(S.h)} · ${cm(S.h)} cm`,780,1110);
+  c.fillStyle="#2b1d42";c.font="900 44px system-ui";c.fillText(S.h>=96?"Attraction meter: ERROR 💀":`${S.psl?"Acceptance":"Attraction meter"}: ${Math.round(score())}%`,540,1180);
+  c.fillStyle="#fff";c.font="700 32px system-ui";wrap(c,v2,1235,940,42);
+  if(S.psl){c.font="800 28px system-ui";c.fillText(`PSL: him ${PSL.him[S.face.him]} · her ${PSL.her[S.face.her]}`,540,1285);}
+  c.font="600 22px system-ui";c.fillText("Totally fictional. Height is not a personality.",540,1325);
+  return cv;
+}
+async function openShare(){
+  blob=null; const cv=await makeCard();
+  $("card").src=cv.toDataURL("image/png");
+  cv.toBlob(b=>blob=b,"image/png");
+  $("hint").textContent="You can also press and hold the image to save it.";
+  $("shareModal").classList.add("open");
+  burst(W/2,H/2,null,40); [523,659,784,1047].forEach((f,i)=>tone(f,.18,"sine",.08,i*.08));
+}
+function save(){
+  if(!blob)return;
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="hypergamy-simulator.png";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+async function share(){
+  if(!blob)return;
+  const file=new File([blob],"hypergamy-simulator.png",{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:"Hypergamy Simulator",text:verdict()[0]});}
+    catch(e){if(e.name!=="AbortError"){save();$("hint").textContent="Sharing failed, so I tried saving it instead.";}}
+  }else{save();$("hint").textContent="Sharing isn't available here, so the image was downloaded.";}
+}
+
+/* ---------- CONTROLS ---------- */
+let rolling=0;
+const stopRoll=()=>{clearTimeout(rolling);rolling=0;};
+$("slider").addEventListener("input",e=>{stopRoll();setHeight(+e.target.value);});
+$("random").onclick=()=>{
+  stopRoll(); let i=0; const end=48+(Math.random()*61|0);
+  (function roll(){ if(i<9){setHeight(48+Math.random()*61|0);rolling=setTimeout(roll,70+i*i*3);i++;}else setHeight(end);})();
+};
+$("reset").onclick=()=>{stopRoll();setHer(64);setHeight(68);S.face={him:2,her:2};syncPsl();refresh();tone(440,.1);};
+[58,59,60,61,62,63,64,65,66,67,68,69,70,72].forEach(h=>$("herSel").add(new Option(`${ftin(h)} · ${cm(h)}cm`,h)));
+$("herSel").onchange=e=>{setHer(+e.target.value);tone(200+S.her*6);buzz(8);};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("open"));
+$("mute").onclick=()=>{S.muted=!S.muted;$("mute").innerHTML=S.muted?'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 5 6m0-6-5 6"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>';$("mute").setAttribute("aria-label",S.muted?"Unmute sound":"Mute sound");tone(660);};
+$("share").onclick=()=>{stopRoll();openShare();};
+$("send").onclick=share; $("save").onclick=save;
+
+new ResizeObserver(layout).observe($("stage"));
+layout(); setHer(64); setHeight(68); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
