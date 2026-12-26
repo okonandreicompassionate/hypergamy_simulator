@@ -84,12 +84,26 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 #likes .no{background:rgba(239,68,68,.32);border-color:#f87171}
 #likes .no::after{content:"✗ DISLIKES";opacity:1;color:#fecaca}
 @media(max-height:700px){#likes{margin-top:4px}#likes span{padding:2px}}
+#daily{height:30px;min-height:30px;padding:0 11px;white-space:nowrap;background:linear-gradient(120deg,#ff4d9d,#ff8a3d);border:0}
+#dTitle{font-size:19px}
+#dStats,#dWho{font-size:12.5px;font-weight:700;opacity:.85}
+#dRows{display:flex;flex-direction:column;gap:5px}
+.try{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.try div{padding:7px 4px;border-radius:10px;font-size:12.5px;font-weight:900;background:rgba(255,255,255,.08)}
+.try .g{background:#15803d}.try .y{background:#a16207}.try .x{background:#991b1b}
+#dPlay{display:grid;grid-template-columns:1fr 1fr;gap:7px;text-align:left}
+#dPlay button{grid-column:1/-1}
+#dEnd{display:flex;flex-direction:column;gap:8px;font-weight:800}
+#dText{display:none;width:100%;font:inherit;border-radius:10px;padding:8px;user-select:text;-webkit-user-select:text}
+#visits{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;font-size:11px;font-weight:900;white-space:nowrap;pointer-events:none;line-height:16px}
+#visits[hidden]{display:none}
+#visits i{width:7px;height:7px;border-radius:50%;background:#4ade80;animation:pulse 1.2s infinite}
 </style>
 </head>
 <body>
 <div id="app">
   <header class="glass">
-    <div class="row"><span id="dot"></span><span class="brand">HYPERGAMY SIMULATOR</span><button id="psl" aria-pressed="false">PSL mode</button><button id="mute" aria-label="Mute sound"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button></div>
+    <div class="row"><span id="dot"></span><span class="brand">HYPERGAMY<br>SIMULATOR</span><button id="daily">Daily</button><button id="psl" aria-pressed="false">PSL mode</button><button id="mute" aria-label="Mute sound"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button></div>
     <div id="status" aria-live="polite"></div>
     <div class="row"><div id="meter"><div id="fill"></div></div><div id="pct"></div></div>
     <div id="msg"></div>
@@ -98,7 +112,7 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
     </div>
   </header>
 
-  <main id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="chart"></g><g id="girl"></g><g id="guy"></g><g id="beast" style="display:none"></g><g id="marks"></g><g id="zoom" style="display:none"></g></svg><canvas id="fx"></canvas></main>
+  <main id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="chart"></g><g id="girl"></g><g id="guy"></g><g id="beast" style="display:none"></g><g id="marks"></g><g id="zoom" style="display:none"></g></svg><canvas id="fx"></canvas><div id="visits" hidden><i></i><span></span></div></main>
 
   <section class="dock glass">
     <div id="big"><span id="ft"></span><span id="cm"></span></div>
@@ -115,6 +129,20 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
       <button id="share" class="hot"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>Share verdict</button>
     </div>
   </section>
+
+  <div class="modal" id="dailyModal"><div class="sheet">
+    <b id="dTitle"></b>
+    <div id="dStats"></div>
+    <div id="dWho"></div>
+    <div id="dRows"></div>
+    <div id="dPlay">
+      <label class="field">His height<select id="dH"></select></label>
+      <label class="field">His face<select id="dF"></select></label>
+      <button id="dGo" class="hot">Shoot your shot</button>
+    </div>
+    <div id="dEnd"><div id="dResult"></div><button id="dShare" class="hot">Share my result</button><textarea id="dText" rows="7" readonly></textarea></div>
+    <button data-close>Back to the simulator</button>
+  </div></div>
 
   <div class="modal" id="shareModal"><div class="sheet">
     <img id="card" alt="Your result card">
@@ -663,6 +691,92 @@ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".m
 $("mute").onclick=()=>{S.muted=!S.muted;$("mute").innerHTML=S.muted?'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 5 6m0-6-5 6"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>';$("mute").setAttribute("aria-label",S.muted?"Unmute sound":"Mute sound");tone(660);};
 $("share").onclick=()=>{stopRoll();openShare();};
 $("send").onclick=share; $("save").onclick=save;
+
+/* ---------- DAILY CHALLENGE ---------- */
+const TRIES=5, KEY="hs-daily-v1";
+const NAMES=["Amara","Bella","Chioma","Dani","Esi","Farah","Gigi","Halima","Ivy","Jade","Kemi","Lola","Maya","Nia","Tara","Zee"];
+const dayNow=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);};
+const START=Date.UTC(2026,11,26)/864e5;
+let save_={day:0,guesses:[],streak:0,best:0,lastWin:0}, D;
+try{Object.assign(save_,JSON.parse(localStorage.getItem(KEY))||{});}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save_));}catch(e){}};
+function puzzle(day){ // same puzzle for everyone on the same date
+  let a=day*2654435761>>>0;
+  const rnd=n=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return Math.floor(((t^t>>>14)>>>0)/4294967296*n);};
+  const her=60+rnd(9);
+  return{name:NAMES[rnd(NAMES.length)],her,h:her+2+rnd(13),f:rnd(7)};
+}
+const hMark=g=>{const d=D.h-g;return Math.abs(d)<=1?["g","✅",""]:[Math.abs(d)<=3?"y":"x",d>0?"⬆️":"⬇️",d>0?"taller":"shorter"];};
+const fMark=g=>{const d=D.f-g;return d===0?["g","✅",""]:[Math.abs(d)===1?"y":"x",d>0?"⬆️":"⬇️",d>0?"better":"lower"];};
+const won=()=>save_.guesses.some(([h,f])=>Math.abs(D.h-h)<=1&&D.f===f);
+const over=()=>won()||save_.guesses.length>=TRIES;
+const streakNow=()=>save_.lastWin>=dayNow()-1?save_.streak:0;
+function renderDaily(){
+  const day=dayNow();
+  if(save_.day!==day){save_.day=day;save_.guesses=[];store();}
+  D=puzzle(day);
+  $("daily").textContent=streakNow()?`Daily 🔥${streakNow()}`:"Daily";
+  $("dTitle").textContent=`Daily #${day-START+1}: win over ${D.name}`;
+  $("dStats").textContent=`🔥 Streak ${streakNow()} · Best ${save_.best}`;
+  $("dWho").textContent=`She's ${ftin(D.her)}. Guess her type: height (within 1") and exact face tier.`;
+  const rows=$("dRows"); rows.textContent="";
+  for(let i=0;i<TRIES;i++){
+    const row=document.createElement("div"); row.className="try";
+    const g=save_.guesses[i];
+    const cells=g?[[hMark(g[0]),ftin(g[0])],[fMark(g[1]),PSL.him[g[1]]]]:[null,null];
+    for(const c of cells){
+      const d=document.createElement("div");
+      if(c){d.className=c[0][0];d.textContent=`${c[1]} ${c[0][1]} ${c[0][2]}`;}else d.textContent="·";
+      row.appendChild(d);
+    }
+    rows.appendChild(row);
+  }
+  const done=over();
+  $("dPlay").style.display=done?"none":""; $("dEnd").style.display=done?"":"none";
+  if(done) $("dResult").textContent=(won()?`💖 ${D.name} said yes!`:`💀 Rejected. Her type: ${ftin(D.h)}, ${PSL.him[D.f]}.`)+" New girl at midnight.";
+}
+for(let h=60;h<=84;h++) $("dH").add(new Option(ftin(h),h));
+PSL.him.forEach((n,i)=>$("dF").add(new Option(n,i)));
+$("dH").value=70; $("dF").value=3;
+$("daily").onclick=()=>{stopRoll();$("dText").style.display="none";renderDaily();$("dailyModal").classList.add("open");};
+$("dGo").onclick=()=>{
+  if(save_.day!==dayNow()){renderDaily();return;} // date rolled over while open
+  if(over())return;
+  save_.guesses.push([+$("dH").value,+$("dF").value]);
+  if(won()){
+    save_.streak=save_.lastWin===save_.day-1?save_.streak+1:1;
+    save_.lastWin=save_.day; save_.best=Math.max(save_.best,save_.streak);
+    [523,659,784,1047].forEach((f,i)=>tone(f,.18,"sine",.08,i*.08)); buzz([30,40,60]);
+  }else{tone(over()?150:330,.15,"triangle");buzz(15);}
+  store(); renderDaily();
+};
+$("dShare").onclick=async()=>{
+  const icon={g:"🟩",y:"🟨",x:"🟥"};
+  const grid=save_.guesses.map(([h,f])=>icon[hMark(h)[0]]+icon[fMark(f)[0]]).join("\n");
+  const link=location.protocol.startsWith("http")?"\n"+location.href:"";
+  const txt=`Hypergamy Simulator Daily #${save_.day-START+1} ${won()?save_.guesses.length:"X"}/${TRIES}\n${grid}\n🔥 Streak ${streakNow()}${link}`;
+  try{ if(navigator.share){await navigator.share({text:txt});return;} }catch(e){if(e.name==="AbortError")return;}
+  try{await navigator.clipboard.writeText(txt);$("dShare").textContent="Copied! Paste it anywhere";}
+  catch(e){const t=$("dText");t.style.display="block";t.value=txt;t.select();}
+};
+renderDaily();
+
+/* ---------- VISIT COUNTER (every page load = 1) ---------- */
+const COUNTER="https://abacus.jasoncameron.dev", SLOT="/hypergamy-sim-ddffb715/visits";
+const isLive=location.protocol.startsWith("http")&&!["localhost","127.0.0.1"].includes(location.hostname);
+let visitTotal=0;
+async function visitCount(mode){
+  if(!isLive)return; // opening the file yourself doesn't count
+  try{
+    const res=await fetch(`${COUNTER}/${mode}${SLOT}`,{cache:"no-store"});
+    if(!res.ok)return;
+    visitTotal=Math.max(visitTotal,(await res.json()).value);
+    $("visits").lastChild.textContent=`${visitTotal.toLocaleString("en-US")} ${visitTotal===1?"visit":"visits"}`;
+    $("visits").hidden=false;
+  }catch(e){} // counter unreachable: the game carries on
+}
+visitCount("hit");
+setInterval(()=>{if(!document.hidden)visitCount("get");},15000);
 
 new ResizeObserver(layout).observe($("stage"));
 layout(); setHer(64); setHeight(68); requestAnimationFrame(frame);
